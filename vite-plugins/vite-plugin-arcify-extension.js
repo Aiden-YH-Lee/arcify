@@ -63,6 +63,8 @@ function getExtensionPlugins(isDev = false) {
       writeBundle: async () => {
         // Copy static files
         await fs.copy('manifest.json', `${outDir}/manifest.json`);
+        // Content script; not bundled so it stays a classic script.
+        await fs.copy('reopen-tab.js', `${outDir}/reopen-tab.js`);
 
         if (await fs.pathExists('assets')) {
           await fs.copy('assets', `${outDir}/assets`);

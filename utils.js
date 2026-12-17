@@ -397,7 +397,7 @@ const Utils = {
         const foundTabs = await chrome.tabs.query({ active: true, currentWindow: true });
         if (foundTabs.length === 0) {
             Logger.log("[TabNavigation] No active tab found!:");
-            return undefined;
+            return {};
         }
         const foundTab = foundTabs[0];
         const spaceWithTempTab = spaces.find(space =>
@@ -416,7 +416,7 @@ const Utils = {
             return { space: spaceWithBookmark, tab: foundTab };
         }
 
-        return undefined
+        return {};
     },
 
     // Helper function to adjust menu position to keep it within viewport

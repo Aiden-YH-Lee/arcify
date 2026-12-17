@@ -62,10 +62,31 @@ function handleAsyncMessage(handler, sendResponse, errorContext, defaultErrorDat
     return true; // Indicates async response
 }
 
-// Configure Chrome side panel behavior
+// The toolbar icon and its shortcut (_execute_action, ⌘/Ctrl+S) toggle the panel, as in Arc.
+// Chrome only opens on action click, so handle the click ourselves.
 chrome.sidePanel.setPanelBehavior({
-    openPanelOnActionClick: true
+    openPanelOnActionClick: false
 }).catch(error => Logger.error(error));
+
+// Windows whose panel is open. Kept in memory because sidePanel.open must run
+// synchronously inside the click/shortcut gesture; an await first would lose it.
+const openPanelWindows = new Set();
+chrome.sidePanel.onOpened?.addListener(({ windowId }) => openPanelWindows.add(windowId));
+chrome.sidePanel.onClosed?.addListener(({ windowId }) => openPanelWindows.delete(windowId));
+// Recover the set after the service worker restarts.
+chrome.runtime.getContexts?.({ contextTypes: ['SIDE_PANEL'] })
+    .then(contexts => contexts.forEach(context => openPanelWindows.add(context.windowId)))
+    .catch(() => {});
+
+function toggleSidePanel(windowId) {
+    // ponytail: sidePanel.close needs Chrome 141+; older Chrome can only open.
+    if (openPanelWindows.has(windowId) && chrome.sidePanel.close) {
+        chrome.sidePanel.close({ windowId }).catch(error => Logger.error(error));
+    } else {
+        chrome.sidePanel.open({ windowId }).catch(error => Logger.error(error));
+    }
+}
+chrome.action?.onClicked.addListener(tab => toggleSidePanel(tab.windowId));
 
 // Listen for extension installation
 chrome.runtime.onInstalled.addListener(async (details) => {
@@ -108,7 +129,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 chrome.commands.onCommand.addListener(async function (command) {
     if (command === "quickPinToggle") {
         // Send a message to the sidebar
-        chrome.runtime.sendMessage({ command: "quickPinToggle" });
+        chrome.runtime.sendMessage({ command: "quickPinToggle" }).catch(() => {}); // sidebar closed
     } else if (command === "NextTabInSpace") {
         Utils.findActiveSpaceAndTab().then(async ({ space, tab }) => {
             if (space) {
@@ -122,9 +143,6 @@ chrome.commands.onCommand.addListener(async function (command) {
                 await Utils.movToPrevTabInSpace(tab.id, space);
             }
         });
-        Logger.log("sending");
-        // Send a message to the sidebar
-        chrome.runtime.sendMessage({ command: "PrevTabInSpace" });
     } else if (command === "copyCurrentUrl") {
         await copyCurrentTabUrlWithFallback();
     } else if (command === "renameTab") {
@@ -380,6 +398,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         setupAutoArchiveAlarm();
         sendResponse({ success: true });
         return false; // Synchronous response
+    } else if (message.action === 'reopenClosedTab') {
+        // Same as Chrome's ⌘⇧T: the most recently closed tab (or window).
+        chrome.sessions.restore().catch(error => Logger.warn('Nothing to reopen:', error));
+        return false;
     } else if (message.action === 'openNewTab') {
         chrome.tabs.create({ url: message.url });
         sendResponse({ success: true });
