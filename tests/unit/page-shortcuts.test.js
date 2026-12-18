@@ -23,7 +23,7 @@ function setup() {
     };
     new Function(...Object.keys(scope), source)(...Object.values(scope));
     const press = (keys, target = new Element()) => {
-        const event = { key: 'z', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, repeat: false,
+        const event = { isTrusted: true, key: 'z', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, repeat: false,
             defaultPrevented: false, composedPath: () => [target], preventDefault() { this.defaultPrevented = true; }, ...keys };
         onKeydown(event);
         return event;
@@ -42,6 +42,7 @@ test('⌘Z outside a text field reopens a tab; text fields and page-handled undo
     press({ ctrlKey: true });                                       // Ctrl+Z is not the Mac shortcut
     press({ metaKey: true, defaultPrevented: true });               // page handled its own undo
     press({ metaKey: true, key: 'a' });
+    press({ metaKey: true, isTrusted: false });                     // fake keydown dispatched by the page
     assert.equal(sent.length, 1);
 });
 

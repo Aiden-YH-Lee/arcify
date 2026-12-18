@@ -20,7 +20,9 @@
     // itself and calls preventDefault keeps it (⌘S saving in vscode.dev, undo in canvas editors).
     // ponytail: a page that handles ⌘Z without preventDefault will also reopen a tab.
     window.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.repeat || event.shiftKey || event.altKey) return;
+        // isTrusted: only real key presses. A page can dispatch fake keydown events that
+        // content scripts also see, and must not be able to reopen tabs or toggle the panel.
+        if (!event.isTrusted || event.defaultPrevented || event.repeat || event.shiftKey || event.altKey) return;
         if (isMac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return;
         const key = event.key.toLowerCase();
         let action;
