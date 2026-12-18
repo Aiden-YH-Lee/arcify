@@ -419,6 +419,16 @@ const Utils = {
         return {};
     },
 
+    // Where a flyout submenu goes, in viewport coordinates: right of its item, else left,
+    // else overlapping the parent menu. The sidebar is often too narrow for either side.
+    placeSubmenu: function (itemRect, menuWidth, menuHeight, viewportWidth, viewportHeight, margin = 4) {
+        let left = itemRect.right;
+        if (left + menuWidth > viewportWidth - margin) left = itemRect.left - menuWidth;
+        if (left < margin) left = Math.max(margin, viewportWidth - menuWidth - margin);
+        const top = Math.max(margin, Math.min(itemRect.top - 5, viewportHeight - menuHeight - margin));
+        return { left, top };
+    },
+
     // Helper function to adjust menu position to keep it within viewport
     adjustMenuPosition: function (menu, x, y) {
         // Ensure menu is in DOM to get dimensions

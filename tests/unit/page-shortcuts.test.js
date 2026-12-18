@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const source = await readFile(new URL('../../reopen-tab.js', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../page-shortcuts.js', import.meta.url), 'utf8');
 
 function setup() {
     class Element {
@@ -43,4 +43,16 @@ test('⌘Z outside a text field reopens a tab; text fields and page-handled undo
     press({ metaKey: true, defaultPrevented: true });               // page handled its own undo
     press({ metaKey: true, key: 'a' });
     assert.equal(sent.length, 1);
+});
+
+test('⌘S toggles the sidebar, even while typing, unless the page uses ⌘S itself', () => {
+    const { press, sent, Element } = setup();
+    assert.equal(press({ metaKey: true, key: 's' }).defaultPrevented, true);
+    press({ metaKey: true, key: 's' }, new Element({ inField: true }));
+    assert.deepEqual(sent, [{ action: 'toggleSidebar' }, { action: 'toggleSidebar' }]);
+
+    press({ metaKey: true, key: 's', defaultPrevented: true });     // e.g. vscode.dev saving a file
+    press({ metaKey: true, key: 's', shiftKey: true });             // ⌘⇧S
+    press({ metaKey: true, key: 's', repeat: true });               // key held down
+    assert.equal(sent.length, 2);
 });
