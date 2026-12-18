@@ -53,8 +53,7 @@
   "commands": {
     "_execute_action": {
       "suggested_key": {
-        "default": "Ctrl+S",
-        "mac": "Command+S"
+        "default": "Alt+S"
       },
       "description": "Show / hide sidebar"
     },
@@ -83,7 +82,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["reopen-tab.js"],
+      "js": ["page-shortcuts.js"],
       "run_at": "document_start"
     }
   ],

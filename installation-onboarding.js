@@ -80,7 +80,8 @@ async function loadShortcuts() {
     const [commands, platform] = await Promise.all([chrome.commands.getAll(), chrome.runtime.getPlatformInfo()]);
     const mod = platform.os === 'mac' ? '⌘' : 'Ctrl';
     const recommendations = [
-        ['_execute_action', 'Show / hide sidebar', `${mod}+S`],
+        // ⌘S itself is handled in pages: Chrome's Save Page beats any extension shortcut on it.
+        ['_execute_action', 'Show / hide sidebar', platform.os === 'mac' ? '⌥+S' : 'Alt+S'],
         ['quickPinToggle', 'Pin / unpin a tab', platform.os === 'mac' ? '⌥+D' : 'Alt+D'],
         ['NextTabInSpace', 'Next tab in space', platform.os === 'mac' ? '⌥+J' : 'Alt+J'],
         ['PrevTabInSpace', 'Previous tab in space', platform.os === 'mac' ? '⌥+K' : 'Alt+K'],

@@ -62,7 +62,8 @@ function handleAsyncMessage(handler, sendResponse, errorContext, defaultErrorDat
     return true; // Indicates async response
 }
 
-// The toolbar icon and its shortcut (_execute_action, ⌘/Ctrl+S) toggle the panel, as in Arc.
+// The toolbar icon, its shortcut (_execute_action, ⌥S) and ⌘S in pages (page-shortcuts.js)
+// toggle the panel, as in Arc.
 // Chrome only opens on action click, so handle the click ourselves.
 chrome.sidePanel.setPanelBehavior({
     openPanelOnActionClick: false
@@ -398,6 +399,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         setupAutoArchiveAlarm();
         sendResponse({ success: true });
         return false; // Synchronous response
+    } else if (message.action === 'toggleSidebar') {
+        // ⌘S from page-shortcuts.js. From a page, sender.tab gives the window synchronously,
+        // so sidePanel.open still runs inside the key press. From the sidebar the panel is
+        // open, and closing it needs no gesture, so looking the window up first is fine.
+        if (sender.tab) toggleSidePanel(sender.tab.windowId);
+        else chrome.windows.getLastFocused().then(window => toggleSidePanel(window.id));
+        return false;
     } else if (message.action === 'reopenClosedTab') {
         // Same as Chrome's ⌘⇧T: the most recently closed tab (or window).
         chrome.sessions.restore().catch(error => Logger.warn('Nothing to reopen:', error));
