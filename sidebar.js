@@ -1073,9 +1073,11 @@ function createSpaceElement(space) {
         try {
             const folder = await getSpaceBookmarkFolder(space);
             const count = countBookmarks((await chrome.bookmarks.getSubTree(folder.id))[0]);
-            message = `Delete "${space.name}"? This deletes its bookmark folder (${count} ${count === 1 ? 'bookmark' : 'bookmarks'}) and closes its tabs.`;
+            const arcifyFolder = await LocalStorage.getOrCreateArcifyFolder();
+            const [destination] = await chrome.bookmarks.get(arcifyFolder.parentId);
+            message = `Delete "${space.name}"? Its tabs will close. Its bookmark folder (${count} ${count === 1 ? 'bookmark' : 'bookmarks'}) is kept: it moves out of the Arcify folder into "${destination.title}".`;
         } catch (error) {
-            message = `Delete "${space.name}"? Its bookmark folder could not be read. ${error.message}`;
+            message = `Delete "${space.name}"? Its tabs will close. Its bookmark folder is no longer in the Arcify folder and is left where it is.`;
         }
         if (confirm(message)) {
             try {
@@ -4288,9 +4290,14 @@ async function deleteSpace(spaceId) {
     if (space) {
         editorSessions.dispose('folder-pending', spaceId);
         editorSessions.dispose('space', spaceId);
-        const folderToDelete = await getSpaceBookmarkFolder(space);
-        await chrome.bookmarks.removeTree(folderToDelete.id);
-        await LocalStorage.removeSpaceRegistryEntry(folderToDelete.id);
+        // Keep the bookmarks: a folder outside Arcify is no longer a space, so moving it
+        // out is enough. Its registry entry (color) stays, so moving it back restores the space.
+        // A folder the user already moved out by hand needs no move.
+        const folder = await getSpaceBookmarkFolder(space).catch(() => null);
+        if (folder) {
+            const arcifyFolder = await LocalStorage.getOrCreateArcifyFolder();
+            await chrome.bookmarks.move(folder.id, { parentId: arcifyFolder.parentId });
+        }
         // Close live tabs owned by the deleted space.
         const ownedTabs = (await chrome.tabs.query({})).filter(t => ownerOf(spaces, t.id)?.id === spaceId);
 
